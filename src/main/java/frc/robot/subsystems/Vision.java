@@ -74,8 +74,22 @@ public Vision(
             // && poseEstimate.tagCount >= 2
             && (poseEstimate.tagCount >= 2
                 || (poseEstimate.tagCount == 1 && poseEstimate.rawFiducials[0].ambiguity <= APRILTAG_AMBIGUITY_THRESHOLD))
-            && isValidFieldTranslation(poseEstimate.pose.getTranslation())
+            && isValidFieldTranslation(poseEstimate.pose.getTranslation()) //TODO add function to vision constants
             && poseEstimate.avgTagDist < TAG_DISTANCE_THRESHOLD.in(Meters);
+    }
+
+    private void checkStdDevs(int NumTags) {
+        switch(NumTags) {
+            case 1:
+                std_devs = SINGLE_TAG_STD_DEVS;
+                break;
+            case 2:
+                std_devs = DOUBLE_TAG_STD_DEVS;
+                break;
+            default:
+                std_devs = MULTI_TAG_STD_DEVS;
+                break;
+        }
     }
 
     private void periodicDisabled() {
@@ -94,15 +108,9 @@ public Vision(
             PoseEstimate poseEstimate = LimelightHelpers.getBotPoseEstimate_wpiBlue(cameraName);
             if (isValidPoseEstimate(poseEstimate)) {
                 //visionPosePublishers.get(cameraName).set(poseEstimate.pose);
-                if (poseEstimate.tagCount == 1) {
-                    std_devs = SINGLE_TAG_STD_DEVS;
-                } else if (poseEstimate.tagCount == 2) {
-                    std_devs = DOUBLE_TAG_STD_DEVS;
-                } else {
-                    std_devs = MULTI_TAG_STD_DEVS;
-                }
+                checkStdDevs(poseEstimate.tagCount);
                 VisionMeasurementConsumer.addVisionMeasurement(
-                    poseEstimate.pose.toPose2d(),
+                    poseEstimate.pose, //TODO Check why pose is 2D rather than 3D (7028)
                     poseEstimate.timestampSeconds,
                     std_devs);
             }
